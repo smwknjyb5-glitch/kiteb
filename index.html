@@ -1,12 +1,12 @@
- <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>المتصفح العلمي التعليمي</title>
 <style>
-:root{--bg:#f1f4f1;--bar:#16302c;--bar2:#21443e;--tx:#1a2724;--mut:#5f7470;--card:#fff;--bd:#d5dfdb;--ac:#0f766e;--gold:#c98f12;--mark:#fbe7a6}
-@media(prefers-color-scheme:dark){:root{--bg:#101a18;--bar:#0a1210;--bar2:#18302c;--tx:#e5eeeb;--mut:#95aaa5;--card:#182825;--bd:#294640;--ac:#2cb3a6;--gold:#e8b53a;--mark:#5a4a14}}
+:root{--bg:#f1f4f1;--bar:#16302c;--bar2:#21443e;--tx:#1a2724;--mut:#5f7470;--card:#fff;--bd:#d5dfdb;--ac:#0f766e;--gold:#c98f12;--mark:#fbe7a6;--red:#b4402c}
+@media(prefers-color-scheme:dark){:root{--bg:#101a18;--bar:#0a1210;--bar2:#18302c;--tx:#e5eeeb;--mut:#95aaa5;--card:#182825;--bd:#294640;--ac:#2cb3a6;--gold:#e8b53a;--mark:#5a4a14;--red:#e0705c}}
 *{box-sizing:border-box;margin:0}
 html,body{height:100%}
 body{font-family:"Segoe UI",Tahoma,"Noto Naskh Arabic",sans-serif;background:var(--bg);color:var(--tx);display:flex;flex-direction:column;overflow:hidden}
@@ -60,11 +60,13 @@ h2{font-size:.95rem;color:var(--mut);margin:26px 0 9px;font-weight:600}
 .r p{font-size:.9rem;line-height:1.7}
 .r small{color:var(--mut);font-size:.75rem}
 .xbtn{display:block;width:100%;margin-top:12px;padding:13px;border-radius:14px;border:2px dashed var(--ac);color:var(--ac);font-weight:700;background:var(--card)}
+.xbtn.nbk{border-style:solid}
 .xp h2{margin-top:22px}
 .fld{margin-bottom:10px}
 .fld label{display:flex;justify-content:space-between;align-items:center;font-size:.85rem;color:var(--mut);margin-bottom:4px;gap:8px}
 .xp input,.xp select,.xp textarea{width:100%;border:1.5px solid var(--bd);border-radius:10px;padding:9px 12px;font:inherit;background:var(--card);color:var(--tx)}
 .xp textarea{min-height:120px;resize:vertical;line-height:1.7}
+.xp textarea.nt{min-height:62px;margin-top:8px;font-size:.88rem}
 .xp input:focus,.xp textarea:focus,.xp select:focus{outline:0;border-color:var(--ac)}
 .xp .sf input{height:auto}
 .row{display:flex;gap:8px;margin-bottom:10px}
@@ -75,6 +77,11 @@ h2{font-size:.95rem;color:var(--mut);margin:26px 0 9px;font-weight:600}
 .xp .st{color:var(--mut);font-size:.82rem;margin:8px 0;line-height:1.7;text-align:right}
 .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .acts .chip{margin:0}
+.acts .chip.d{border-color:var(--red);color:var(--red)}
+.r.s1{border-right:4px solid var(--gold)}
+.r.s2{border-right:4px solid var(--ac);opacity:.78}
+.badge{display:inline-block;font-size:.72rem;padding:1px 8px;border-radius:10px;background:var(--bg);border:1px solid var(--bd);color:var(--mut);margin-inline-start:6px}
+.cont{display:flex;flex-wrap:wrap;gap:0;margin-top:2px}
 pre{margin-top:10px;max-height:240px;overflow:auto;background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:10px;font-size:.78rem;direction:ltr;text-align:left;white-space:pre-wrap;word-break:break-word}
 pre[hidden]{display:none}
 mark{background:var(--mark);color:inherit;border-radius:3px;padding:0 2px}
@@ -88,6 +95,7 @@ mark{background:var(--mark);color:inherit;border-radius:3px;padding:0 2px}
   <button class="ib" id="rl" title="إعادة التحميل">⟳</button>
   <button class="ib" id="hm" title="الرئيسية">⌂</button>
   <input id="addr" type="text" inputmode="url" placeholder="اكتب مصطلحًا علميًا أو عنوان موقع" autocomplete="off" spellcheck="false">
+  <button class="ib" id="nb" title="دفتر البحث">📒</button>
   <button class="ib" id="bm" title="إضافة إلى المفضلة">☆</button>
 </div>
 <div id="view"></div>
@@ -109,11 +117,16 @@ const SUBJ=[
 {n:"الإعلام الآلي",c:"#44526b",t:["الخوارزميات","HTML","قواعد البيانات","الشبكات الحاسوبية","النظام الثنائي","الذكاء الاصطناعي","لغة بايثون","التشفير"],r:[["MDN","https://developer.mozilla.org/ar/"],["W3Schools","https://www.w3schools.com/"]]}
 ];
 let tabs=[],cur=null,nid=1,bms=[],src="wp",subj=null;
+let LOG=[],GEN="",NF="all";
 try{bms=JSON.parse(localStorage.getItem("mb_bm")||"[]")}catch(e){}
+try{LOG=JSON.parse(localStorage.getItem("mb_log")||"[]")}catch(e){}
+try{GEN=localStorage.getItem("mb_gen")||""}catch(e){}
 const saveBm=()=>{try{localStorage.setItem("mb_bm",JSON.stringify(bms))}catch(e){}};
-const key=e=>e.t==="s"?"s:"+e.s+":"+e.q:e.t==="w"?"w:"+e.u:e.t==="x"?"x":"h";
+const saveLog=()=>{try{localStorage.setItem("mb_log",JSON.stringify(LOG))}catch(e){}};
+const saveGen=()=>{try{localStorage.setItem("mb_gen",GEN)}catch(e){}};
+const key=e=>e.t==="s"?"s:"+e.s+":"+e.q:e.t==="w"?"w:"+e.u:e.t==="x"?"x":e.t==="n"?"n":"h";
 const host=u=>{try{return new URL(u).hostname.replace(/^www\./,"")}catch(x){return u}};
-const label=e=>e.t==="s"?e.q+" ("+SRC[e.s][0]+")":e.t==="w"?host(e.u):e.t==="x"?"التمارين والحلول":"تبويب جديد";
+const label=e=>e.t==="s"?e.q+" ("+SRC[e.s][0]+")":e.t==="w"?host(e.u):e.t==="x"?"التمارين والحلول":e.t==="n"?"دفتر البحث":"تبويب جديد";
 function parse(v){
   v=v.trim(); if(!v) return null;
   if(/^https?:\/\//i.test(v)) return {t:"w",u:v};
@@ -121,8 +134,15 @@ function parse(v){
   return {t:"s",q:v,s:src};
 }
 const ent=()=>cur.h[cur.i];
+function track(e){
+  if(e.t!=="s"&&e.t!=="w") return;
+  const k=key(e); let it=LOG.find(l=>key(l.e)===k);
+  if(it){it.ts=Date.now();it.n=(it.n||1)+1}
+  else{LOG.push({e:JSON.parse(JSON.stringify(e)),title:label(e),ts:Date.now(),note:"",st:0,n:1});if(LOG.length>300){const k2=LOG.map((l,i)=>[l,i]).filter(([l])=>l.st!==1&&!l.note).sort((a,b)=>a[0].ts-b[0].ts)[0];LOG.splice(k2?k2[1]:0,1)}}
+  saveLog();
+}
 function newTab(e){cur={id:nid++,h:[e||{t:"home"}],i:0};tabs.push(cur);render()}
-function go(e){cur.h=cur.h.slice(0,cur.i+1);cur.h.push(e);cur.i++;render()}
+function go(e){track(e);cur.h=cur.h.slice(0,cur.i+1);cur.h.push(e);cur.i++;render()}
 function closeTab(t){
   const k=tabs.indexOf(t); tabs.splice(k,1);
   if(!tabs.length){newTab();return}
@@ -156,7 +176,7 @@ function render(){
   const on=e.t!=="home"&&bms.some(b=>key(b.e)===key(e));
   $("#bm").textContent=on?"★":"☆"; $("#bm").className="ib"+(on?" on":"");
   const v=$("#view"); v.textContent="";
-  if(e.t==="home") home(v); else if(e.t==="s") search(v,e.q,e.s); else if(e.t==="x") work(v); else web(v,e.u);
+  if(e.t==="home") home(v); else if(e.t==="s") search(v,e.q,e.s); else if(e.t==="x") work(v); else if(e.t==="n") notebook(v); else web(v,e.u);
 }
 
 function home(v){
@@ -167,7 +187,16 @@ function home(v){
   const sg=seg(src,k=>{src=k;sg.querySelectorAll("button").forEach((b,n)=>b.className=Object.keys(SRC)[n]===k?"on":"")});
   f.onsubmit=ev=>{ev.preventDefault();const r=parse(i.value);if(r)go(r)};
   h.append(sg,f);
+  const todo=LOG.filter(l=>l.st===1).length;
+  const nbtn=mk("button","xbtn nbk","📒 دفتر البحث ("+LOG.length+" سجل"+(todo?" · "+todo+" للمتابعة":"")+")"); nbtn.onclick=()=>go({t:"n"}); h.append(nbtn);
   const xb=mk("button","xbtn","✎ التمارين وحلولها ← صورة للنشر على فيسبوك"); xb.onclick=()=>go({t:"x"}); h.append(xb);
+  const rec=LOG.filter(l=>l.st!==2).sort((a,b)=>(b.st===1)-(a.st===1)||b.ts-a.ts).slice(0,6);
+  if(rec.length){
+    h.append(mk("h2","","تابع من حيث توقفت"));
+    const s=mk("div","cont");
+    rec.forEach(l=>{const c=mk("button","chip"+(l.st===1?" l":""),(l.st===1?"⚑ ":"")+l.title);c.onclick=()=>go(l.e);s.append(c)});
+    h.append(s);
+  }
   h.append(mk("h2","","المواد الدراسية"));
   const g=mk("div","subj");
   SUBJ.forEach((s,k)=>{
@@ -198,6 +227,73 @@ function home(v){
   }
   v.append(h);
 }
+
+/* ===== دفتر البحث: تتبع تلقائي + ملاحظات + حفظ ===== */
+const ST=["عادي","⚑ للمتابعة","✓ تمّ"];
+const kind=e=>e.t==="s"?"بحث في "+SRCNOTE[e.s]:"صفحة "+host(e.u);
+const when=ts=>{try{return new Date(ts).toLocaleString("ar",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}catch(e){return ""}};
+function logText(){
+  const lines=["دفتر البحث — المتصفح العلمي التعليمي","تاريخ التصدير: "+new Date().toLocaleDateString("ar"),""];
+  if(GEN.trim()) lines.push("ملاحظات عامة:",GEN.trim(),"");
+  LOG.slice().sort((a,b)=>b.ts-a.ts).forEach((l,k)=>{
+    lines.push((k+1)+". "+l.title+" ["+ST[l.st]+"]","   "+kind(l.e)+" — "+when(l.ts)+(l.e.t==="w"?"\n   "+l.e.u:""));
+    if(l.note.trim()) lines.push("   ملاحظة: "+l.note.trim().replace(/\n/g,"\n   "));
+    lines.push("");
+  });
+  return lines.join("\n");
+}
+function notebook(v){
+  const w=mk("div","home xp");
+  w.append(mk("h1","","📒 دفتر البحث"),mk("p","","كل بحث أو صفحة تفتحها يُسجَّل هنا تلقائيًا، ويُحفظ على جهازك. أضف ملاحظة، وعلّم ما تريد العودة إليه."));
+  const gl=mk("div","fld"),gt=mk("textarea");
+  gt.placeholder="ملاحظات عامة: ما أريد البحث عنه لاحقًا، أفكار، أسئلة..."; gt.value=GEN; gt.style.minHeight="84px";
+  gt.oninput=()=>{GEN=gt.value;saveGen()};
+  const lb=mk("label"); lb.append(mk("span","","ملاحظات عامة (تُحفظ تلقائيًا)")); gl.append(lb,gt); w.append(gl);
+
+  const cnt=[LOG.length,LOG.filter(l=>l.st===1).length,LOG.filter(l=>l.st===2).length];
+  const fs=mk("div","seg");
+  [["all","الكل ("+cnt[0]+")"],["1","للمتابعة ("+cnt[1]+")"],["2","منتهية ("+cnt[2]+")"]].forEach(([k,t])=>{
+    const b=mk("button",NF===k?"on":"",t);b.type="button";b.onclick=()=>{NF=k;render()};fs.append(b);
+  });
+  w.append(fs);
+  const q=mk("input"); q.placeholder="ابحث داخل السجل..."; q.style.marginBottom="10px"; w.append(q);
+  const box=mk("div"); w.append(box);
+  function list(){
+    box.textContent="";
+    const t=q.value.trim().toLowerCase();
+    const arr=LOG.filter(l=>(NF==="all"||l.st===+NF)&&(!t||(l.title+" "+l.note).toLowerCase().includes(t))).sort((a,b)=>(b.st===1)-(a.st===1)||b.ts-a.ts);
+    if(!arr.length){box.append(mk("p","st",LOG.length?"لا توجد سجلات مطابقة.":"السجل فارغ. ابدأ بالبحث وستظهر عمليات بحثك هنا."));return}
+    arr.forEach(l=>{
+      const c=mk("div","r s"+l.st),h3=mk("h3","",l.title);
+      if(l.st) h3.append(mk("span","badge",ST[l.st]));
+      c.append(h3,mk("small","",kind(l.e)+" · آخر زيارة "+when(l.ts)+(l.n>1?" · "+l.n+" مرات":"")));
+      const nt=mk("textarea","nt"); nt.placeholder="ملاحظتك عن هذا البحث (ماذا وجدت؟ ماذا بقي؟)"; nt.value=l.note;
+      nt.oninput=()=>{l.note=nt.value;saveLog()}; c.append(nt);
+      const ac=mk("div","acts");
+      act(ac,"فتح",()=>go(l.e));
+      act(ac,ST[(l.st+1)%3],()=>{l.st=(l.st+1)%3;saveLog();render()});
+      const d=mk("button","chip l d","حذف"); d.onclick=()=>{LOG.splice(LOG.indexOf(l),1);saveLog();render()}; ac.append(d);
+      c.append(ac); box.append(c);
+    });
+  }
+  q.oninput=list; list();
+  w.append(mk("h2","","حفظ وتصدير"));
+  const ab=mk("div","eng");
+  const A=(t,fn)=>{const b=mk("button","",t);b.type="button";b.onclick=()=>fn(b);ab.append(b)};
+  A("نسخ السجل كنص",b=>copyTxt(logText(),b));
+  A("تنزيل ملف نصي",()=>{
+    const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+logText()],{type:"text/plain;charset=utf-8"}));
+    a.download="research-log.txt";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  });
+  let armed=0;
+  A("مسح السجل",b=>{
+    if(!armed){armed=1;b.textContent="اضغط مرة أخرى للتأكيد";setTimeout(()=>{armed=0;b.textContent="مسح السجل"},2500);return}
+    LOG=[];saveLog();render();
+  });
+  w.append(ab,mk("p","st","يُحفظ الدفتر في متصفحك فقط (على هذا الجهاز). نزّل الملف أو انسخه إن أردت نسخة احتياطية."));
+  v.append(w);
+}
+
 const clean=s=>s.replace(/<span class="searchmatch">/g,"<mark>").replace(/<\/span>/g,"</mark>").replace(/<(?!\/?mark>)[^>]*>/g,"");
 async function search(v,q,s){
   const w=mk("div","res"); v.append(w);
@@ -424,18 +520,22 @@ function web(v,u){
     try{await navigator.clipboard.writeText(t);cp.textContent="تم النسخ"}catch(e){cp.textContent="تعذّر النسخ"}
     setTimeout(()=>cp.textContent="نسخ المرجع",1800);
   };
+  const fl=mk("button","","⚑ للمتابعة");
+  fl.onclick=()=>{const it=LOG.find(l=>key(l.e)==="w:"+u);if(!it) return;it.st=it.st===1?0:1;saveLog();fl.textContent=it.st===1?"⚑ علّمتها":"⚑ للمتابعة"};
   const a=mk("a","","فتح خارجيًا"); a.href=u; a.target="_blank"; a.rel="noopener";
-  bx.append(cp,a); n.append(bx);
+  bx.append(fl,cp,a); n.append(bx);
   const f=document.createElement("iframe");
   f.setAttribute("sandbox","allow-scripts allow-same-origin allow-forms allow-popups");
   f.referrerPolicy="no-referrer"; f.src=u;
   w.append(n,f); v.append(w);
+  const it=LOG.find(l=>key(l.e)==="w:"+u); if(it&&it.st===1) fl.textContent="⚑ علّمتها";
 }
 
 $("#bk").onclick=()=>{if(cur.i>0){cur.i--;render()}};
 $("#fw").onclick=()=>{if(cur.i<cur.h.length-1){cur.i++;render()}};
 $("#rl").onclick=()=>render();
 $("#hm").onclick=()=>go({t:"home"});
+$("#nb").onclick=()=>{if(ent().t!=="n") go({t:"n"})};
 $("#addr").addEventListener("keydown",ev=>{if(ev.key==="Enter"){const r=parse(ev.target.value);if(r){go(r);ev.target.blur()}}});
 $("#addr").addEventListener("focus",ev=>ev.target.select());
 $("#bm").onclick=()=>{
